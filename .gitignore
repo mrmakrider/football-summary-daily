@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Local / runtime
+.env
+*.log
+logs/
+state/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# NOTE: index.html and summaries/ are generated output published via
+# GitHub Pages - do not ignore them.
