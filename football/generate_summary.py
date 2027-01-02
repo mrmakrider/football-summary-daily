@@ -20,17 +20,18 @@ HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE_DIR)
 
 import report  # noqa: E402
-import fotmob  # noqa: E402
-from fotmob import (  # noqa: E402
+import football_data as fotmob  # noqa: E402  (legacy alias)
+from football_data import (  # noqa: E402
     LEAGUES,
     Client,
+    MissingApiKey,
     collect_day,
     extract_scorers,
     extract_stats,
     standings_rows,
 )
 
-SOURCES = ["FotMob public JSON API (matches, matchDetails, league tables)"]
+SOURCES = ["football-data.org API v4 (free tier, delayed scores)"]
 
 # GitHub Pages repo that the daily digest is published to.
 PUSH_REPO = "mrmakrider/football-summary-daily"
@@ -124,7 +125,10 @@ def collect_all(client: Client, anchor: dt.date, enrich: bool = True,
     fixture_base = (now.astimezone().date() if now is not None else anchor)
     add_day(anchor - dt.timedelta(days=RESULT_LOOKBACK_DAYS), "results")
     add_day(anchor, "results")
-    for i in range(FIXTURE_LOOKAHEAD_DAYS + 1):
+    # Historical/backfill anchor: never scan today's fixtures/results into a
+    # past report (River review: historical reports contained today's results).
+    historical = now is not None and anchor < now.astimezone().date() - dt.timedelta(days=RESULT_LOOKBACK_DAYS)
+    for i in range(0 if historical else FIXTURE_LOOKAHEAD_DAYS + 1):
         d = fixture_base + dt.timedelta(days=i)
         if d in (anchor, anchor - dt.timedelta(days=RESULT_LOOKBACK_DAYS)):
             continue  # already fetched for the results window
@@ -152,37 +156,11 @@ def collect_all(client: Client, anchor: dt.date, enrich: bool = True,
             budget -= 1
             m["goals"] = extract_scorers(details)
             m["stats"] = extract_stats(details)
-            info = (((details.get("content") or {}).get("matchFacts") or {})
-                    .get("infoBox") or {})
-            stadium = info.get("Stadium") or {}
-            m["venue"] = stadium.get("name")
-            m["attendance"] = (info.get("Attendance")
-                               or stadium.get("attendance"))
-            # Match highlights: a YouTube URL + thumbnail when one exists
-            # (roughly a quarter of FotMob matches carry one), plus the
-            # player of the match. Both live under content.matchFacts.
-            facts = ((details.get("content") or {}).get("matchFacts") or {})
-            highlights = facts.get("highlights") or {}
-            if highlights.get("url"):
-                m["highlights"] = {
-                    "url": highlights.get("url"),
-                    "thumb": highlights.get("image"),
-                }
-            potm = facts.get("playerOfTheMatch") or {}
-            if potm.get("name"):
-                m["potm"] = {
-                    "name": (potm.get("name") or {}).get("fullName"),
-                    "team": potm.get("teamName"),
-                    "rating": (potm.get("rating") or {}).get("num"),
-                }
-            # A shootout score lives on the header status, not in the events.
-            hstatus = (details.get("header") or {}).get("status") or {}
-            reason = hstatus.get("reason") or {}
-            pens = reason.get("penalties")
-            if pens and len(pens) == 2:
-                m["penalties"] = list(pens)
-            if hstatus.get("whoLostOnPenalties"):
-                m["lostOnPenalties"] = hstatus["whoLostOnPenalties"]
+            if details.get("venue"):
+                m["venue"] = details["venue"]
+            pens = ((details.get("score") or {}).get("penalties") or {})
+            if pens.get("home") is not None and pens.get("away") is not None:
+                m["penalties"] = [pens["home"], pens["away"]]
     return matches, windows
 
 
@@ -208,8 +186,7 @@ def load_standings(client: Client, per_region: int) -> list[tuple[dict, list]]:
         if rows:
             entry = dict(lg)
             entry["legend"] = fotmob.extract_standings(data).get("legend", [])
-            entry["country"] = fotmob.country_name(
-                fotmob.extract_standings(data).get("ccode"))
+            entry["country"] = lg.get("country", "")
             out.append((entry, rows))
             counts[region] = counts.get(region, 0) + 1
     return out
@@ -338,11 +315,11 @@ footer a{{color:var(--accent2)}}
 <div class="wrap">
   <div class="hero">
     <h1>⚽ Football Daily Summary</h1>
-    <p class="sub">All European &amp; MENA club and national-team competitions — Premier League through lower divisions, Champions League, Europa League, Saudi Pro League, Egyptian Premier League and dozens more — refreshed every day at 03:00 local time.</p>
+    <p class="sub">Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Champions League and the other football-data.org free-tier competitions — refreshed daily. Scores on the free tier are delayed.</p>
     <div class="meta">
       <span>{total_tables} league tables</span>
-      <span>Europe · MENA · International</span>
-      <span>Data: FotMob public JSON API</span>
+      <span>Europe · International</span>
+      <span>Data: football-data.org (free tier)</span>
     </div>
     <div class="actions">
       <a href="summaries/football_summary_{latest_stamp}.html" class="btn">
@@ -403,7 +380,7 @@ footer a{{color:var(--accent2)}}
   </main>
 
   <footer>
-    <p>Data: public <a href="https://www.fotmob.com">FotMob</a> JSON API · No API key required.<br>
+    <p>Data: <a href="https://www.football-data.org">football-data.org</a> API v4 free tier (delayed scores).<br>
     Source: <a href="https://github.com/mrmakrider/football-summary-daily">github.com/mrmakrider/football-summary-daily</a> · Generated at 03:00 local.</p>
   </footer>
 </div>
@@ -505,8 +482,9 @@ def run(argv=None) -> str:
         now = dt.datetime.now().astimezone()
         tz = now.tzinfo
 
-        # --skip-if-exists: for retry crons, exit cleanly if today's file exists
-        if args.skip_if_exists:
+        # --skip-if-exists: retry crons only. Manual backfill must never be
+        # silently skipped because today's file exists.
+        if args.skip_if_exists and args.backfill == 0:
             stamp = anchor.strftime("%Y%m%d")
             existing = os.path.join(args.out, f"football_summary_{stamp}.html")
             if os.path.exists(existing):
@@ -598,4 +576,10 @@ def run(argv=None) -> str:
 
 
 if __name__ == "__main__":
-    run()
+    try:
+        run()
+    except MissingApiKey as exc:
+        # Graceful no-key fallback: clear log, exit 0, no failure spam
+        # while the owner registers the free key / adds the secret.
+        print(f"::warning::{exc}", file=sys.stderr)
+        sys.exit(0)
