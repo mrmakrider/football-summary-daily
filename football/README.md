@@ -17,15 +17,16 @@ the morning).
 
 ## Data source
 
-All data comes from the public [FotMob](https://www.fotmob.com) JSON API
-(`https://www.fotmob.com/api/data/...`). No API key, no account, no scraping of
-HTML. The endpoints used are:
+All data comes from [football-data.org](https://www.football-data.org) API v4
+free tier. Register a free key and set `FOOTBALL_DATA_API_KEY` (locally as an
+env var; in CI as an Actions secret of the same name). Without it the
+generator warns and exits 0. Endpoints used:
 
 | Endpoint | Purpose |
 |---|---|
-| `matches?date=YYYYMMDD` | all fixtures for a day, across every competition |
-| `matchDetails?matchId=ID` | goal scorers, assists, cards, team stats, venue, attendance |
-| `leagues?id=ID` | league table, qualification colours and legend |
+| `matches?dateFrom=&dateTo=&competitions=` | fixtures/results in a date range, free-tier competitions |
+| `matches/{id}` | goal scorers, assists, venue |
+| `competitions/{code}/standings` | league table |
 
 The CDN rejects requests with a bare/curl `User-Agent`, so the client sends a
 normal browser `User-Agent` plus `Sec-Fetch-*` headers. Every call is retried
@@ -131,7 +132,8 @@ Notes and limits:
 
 ```
 football/
-  fotmob.py            API client, league roster, normalisation helpers
+  football_data.py     football-data.org client, competition roster, normalisation
+  fotmob.py            deprecated shim (FotMob returns 403)
   report.py            HTML rendering (CSS, all four sections)
   generate_summary.py  pipeline entry point -> writes the HTML file
   scheduler.py         07:00 self-rescheduling loop

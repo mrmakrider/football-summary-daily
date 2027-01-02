@@ -5,7 +5,7 @@ import datetime as dt
 import html
 from typing import Any
 
-from fotmob import (
+from football_data import (
     LEAGUES,
     Client,
     collect_day,
@@ -75,7 +75,7 @@ def _stat_rows(stats: list[tuple]) -> str:
     return "".join(out)
 
 
-from fotmob import format_minute as fmt_minute  # noqa: E402
+from football_data import format_minute as fmt_minute  # noqa: E402
 
 
 def _scorer_list(goals: list[dict]) -> str:
@@ -482,7 +482,7 @@ def render_html(day_matches: list[dict], standings: list[tuple[dict, list]],
 <h1>&#9917; Football Daily Summary</h1>
 <p class="sub">{day:%A %d %B %Y} &middot; generated {now:%H:%M %Z} &middot;
 {len(finished)} completed, {len(live)} live, {len(upcoming)} upcoming
-&middot; Europe · MENA · International</p>
+&middot; Europe · International</p>
 </div></header>
 	<div class="wrap">""")
 

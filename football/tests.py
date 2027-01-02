@@ -17,7 +17,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-import fotmob  # noqa: E402
+import football_data as fotmob  # noqa: E402
 import report  # noqa: E402
 import generate_summary as gs  # noqa: E402
 import backfill  # noqa: E402
@@ -26,75 +26,54 @@ import backfill  # noqa: E402
 # --------------------------------------------------------------------------
 # Fake HTTP layer
 # --------------------------------------------------------------------------
-DAY_FIXTURE = {
-    "leagues": [
-        {"primaryId": 47, "ccode": "ENG", "name": "Premier League", "matches": [
-            {"id": 1, "leagueId": 47, "time": "20.09.2026 15:30",
-             "home": {"id": 10, "name": "Arsenal", "score": 3},
-             "away": {"id": 11, "name": "Chelsea", "score": 1},
-             "status": {"utcTime": "2026-09-20T14:30:00.000Z",
-                        "finished": True, "started": True,
-                        "cancelled": False, "awarded": False,
-                        "scoreStr": "3 - 1",
-                        "reason": {"short": "FT",
-                                   "shortKey": "finished"}}}]},
-        {"primaryId": 536, "ccode": "KSA", "name": "Saudi Pro League", "matches": [
-            {"id": 2, "leagueId": 536, "time": "21.09.2026 19:00",
-             "home": {"id": 20, "name": "Al Hilal", "score": None},
-             "away": {"id": 21, "name": "Al Nassr", "score": None},
-             "status": {"utcTime": "2026-09-21T16:00:00.000Z",
-                        "finished": False, "started": False,
-                        "cancelled": False, "awarded": False}}]},
-        {"primaryId": 9999, "ccode": "FRA", "name": "Untracked League", "matches": [
-            {"id": 3, "home": {"name": "A", "score": 1},
-             "away": {"name": "B", "score": 0},
-             "status": {"utcTime": "2026-09-20T14:30:00.000Z",
-                        "finished": True, "started": True,
-                        "reason": {"shortKey": "finished"}}}]},
-    ]}
+DAY_FIXTURE = {"matches": [
+    {"id": 1, "utcDate": "2026-09-20T14:30:00Z", "status": "FINISHED",
+     "competition": {"code": "PL", "name": "Premier League"},
+     "area": {"name": "England"},
+     "homeTeam": {"id": 10, "name": "Arsenal"},
+     "awayTeam": {"id": 11, "name": "Chelsea"},
+     "score": {"winner": "HOME_TEAM", "duration": "REGULAR",
+               "fullTime": {"home": 3, "away": 1}}},
+    {"id": 2, "utcDate": "2026-09-21T16:00:00Z", "status": "TIMED",
+     "competition": {"code": "PD", "name": "LaLiga"},
+     "area": {"name": "Spain"},
+     "homeTeam": {"id": 20, "name": "Real Madrid"},
+     "awayTeam": {"id": 21, "name": "Barcelona"},
+     "score": {"winner": None, "duration": "REGULAR",
+               "fullTime": {"home": None, "away": None}}},
+    {"id": 3, "utcDate": "2026-09-20T14:30:00Z", "status": "FINISHED",
+     "competition": {"code": "CL", "name": "UEFA Champions League"},
+     "area": {"name": "Europe"},
+     "homeTeam": {"id": 30, "name": "A"}, "awayTeam": {"id": 31, "name": "B"},
+     "score": {"winner": "HOME_TEAM", "duration": "REGULAR",
+               "fullTime": {"home": 1, "away": 0}}},
+]}
 
 DETAILS_FIXTURE = {
-    "content": {
-        "matchFacts": {
-            "events": {"events": [
-                {"type": "Goal", "timeStr": "45 + 4", "isHome": True,
-                 "nameStr": "Late Boy", "player": {"name": "Late Boy"},
-                 "assistStr": "assist by Helper"},
-                {"type": "Goal", "timeStr": 9, "isHome": False,
-                 "nameStr": "Early Girl", "player": {"name": "Early Girl"}},
-                {"type": "Goal", "timeStr": 12, "isHome": True,
-                 "nameStr": "Own Man", "ownGoal": True,
-                 "player": {"name": "Own Man"}},
-                {"type": "Card", "timeStr": 20, "isHome": True,
-                 "nameStr": "Cardy", "card": "Yellow"},
-                {"type": "Substitution", "timeStr": 61, "isHome": False},
-            ]},
-            "infoBox": {"Stadium": {"name": "Emirates Stadium",
-                                    "attendance": "60412"}},
-        },
-        "stats": {"Periods": {"All": {"stats": [
-            {"title": "Top stats", "stats": [
-                {"title": "Ball possession", "key": "bp", "stats": [64, 36]},
-                {"title": "Total shots", "key": "ts", "stats": [20, 15]},
-            ]}]}}},
-    }}
+    "id": 1, "homeTeam": {"id": 10, "name": "Arsenal"},
+    "awayTeam": {"id": 11, "name": "Chelsea"}, "venue": "Emirates Stadium",
+    "goals": [
+        {"minute": 49, "type": "REGULAR", "team": {"id": 10},
+         "scorer": {"name": "Late Boy"}, "assist": {"name": "Helper"}},
+        {"minute": 9, "type": "REGULAR", "team": {"id": 11},
+         "scorer": {"name": "Early Girl"}, "assist": None},
+        {"minute": 12, "type": "OWN", "team": {"id": 10},
+         "scorer": {"name": "Own Man"}, "assist": None},
+    ]}
 
 LEAGUE_FIXTURE = {
-    "table": [{"data": {
-        "leagueName": "Premier League", "ccode": "ENG",
-        "legend": [],
-        "table": {"all": [
-            {"name": "Arsenal", "idx": 1, "played": 5, "wins": 4, "draws": 1,
-             "losses": 0, "scoresStr": "13-4", "goalConDiff": 9, "pts": 13,
-             "qualColor": "#2AD572"},
-            {"name": "Chelsea", "idx": 2, "played": 5, "wins": 3, "draws": 1,
-             "losses": 1, "scoresStr": "10-6", "goalConDiff": 4, "pts": 10,
-             "qualColor": None},
-            {"name": "Liverpool", "idx": 3, "played": 5, "wins": 3,
-             "draws": 1, "losses": 1, "scoresStr": "9-7", "goalConDiff": 2,
-             "pts": 10, "qualColor": None},
-        ]}}}]}
-
+    "competition": {"code": "PL", "name": "Premier League"},
+    "standings": [{"type": "TOTAL", "table": [
+        {"position": 1, "team": {"name": "Arsenal", "shortName": "Arsenal"},
+         "playedGames": 5, "won": 4, "draw": 1, "lost": 0,
+         "goalsFor": 13, "goalsAgainst": 4, "goalDifference": 9, "points": 13},
+        {"position": 2, "team": {"name": "Chelsea", "shortName": "Chelsea"},
+         "playedGames": 5, "won": 3, "draw": 1, "lost": 1,
+         "goalsFor": 10, "goalsAgainst": 6, "goalDifference": 4, "points": 10},
+        {"position": 3, "team": {"name": "Liverpool", "shortName": "Liverpool"},
+         "playedGames": 5, "won": 3, "draw": 1, "lost": 1,
+         "goalsFor": 9, "goalsAgainst": 7, "goalDifference": 2, "points": 10},
+    ]}]}
 
 class FakeResponse:
     def __init__(self, payload):
@@ -112,29 +91,17 @@ class FakeResponse:
 
 
 SHOOTOUT_FIXTURE = {
-    "header": {"status": {
-        "utcTime": "2026-10-01T06:10:00.000Z",
-        "finished": True, "started": True,
-        "cancelled": False, "awarded": False,
-        "scoreStr": "1 - 1",
-        "reason": {"short": "Pen", "shortKey": "penalties_short",
-                   "long": "Pen 3 - 5", "longKey": "afterpenalties",
-                   "penalties": [3, 5]},
-        "whoLostOnPenalties": "Panama", "whoLostOnAggregated": ""}},
-    "content": {"matchFacts": {"events": {"events": [
-        {"type": "Goal", "timeStr": 13, "isHome": False,
-         "nameStr": "Stamenic", "player": {"name": "Stamenic"}}]}}},
-}
+    "id": 6315046, "utcDate": "2026-10-01T06:10:00Z", "status": "FINISHED",
+    "competition": {"code": "WC", "name": "World Cup"},
+    "homeTeam": {"id": 1, "name": "Panama"},
+    "awayTeam": {"id": 2, "name": "New Zealand"},
+    "score": {"winner": "AWAY_TEAM", "duration": "PENALTY_SHOOTOUT",
+              "fullTime": {"home": 1, "away": 1},
+              "penalties": {"home": 3, "away": 5}}}
 
 
 def _shootout_match():
-    """A normalised match finished on penalties, as the day feed reports it."""
-    st = SHOOTOUT_FIXTURE["header"]["status"]
-    return fotmob.normalise_match(
-        {"id": 6315046, "home": {"id": 1, "name": "Panama", "score": 1},
-         "away": {"id": 2, "name": "New Zealand", "score": 1},
-         "status": st}, 114, "International Friendlies", "International")
-
+    return fotmob.normalise_match(SHOOTOUT_FIXTURE)
 
 class FakeOpener:
     """Serves the fixtures above and records every requested URL."""
@@ -150,18 +117,18 @@ class FakeOpener:
         if self.fail_times > 0:
             self.fail_times -= 1
             raise OSError("simulated network error")
-        if "matches?date=" in url:
-            return FakeResponse(self.payload.get("matches?date=", DAY_FIXTURE))
-        if "matchDetails" in url:
+        if "/matches?" in url:
+            return FakeResponse(self.payload.get("matches", DAY_FIXTURE))
+        if "/matches/" in url:
             return FakeResponse(DETAILS_FIXTURE)
-        if "leagues?id=" in url:
+        if "/standings" in url:
             return FakeResponse(LEAGUE_FIXTURE)
         raise AssertionError(f"unexpected URL: {url}")
 
 
 def make_client(fail_times=0):
     opener = FakeOpener(fail_times)
-    c = fotmob.Client(sleep=lambda _s: None, opener=opener, pause=0)
+    c = fotmob.Client(api_key="test", sleep=lambda _s: None, opener=opener, pause=0)
     return c, opener
 
 
@@ -175,38 +142,18 @@ class TestFetching(unittest.TestCase):
         ms = fotmob.collect_day(c, "20260920")
         ids = {m["id"] for m in ms}
         self.assertIn(1, ids, "Premier League match missing")
-        self.assertIn(2, ids, "Saudi match missing")
-        self.assertIn(3, ids, "untracked league must now be included")
+        self.assertIn(2, ids, "LaLiga match missing")
+        self.assertIn(3, ids, "Champions League missing")
         # Regions are inferred for unknown leagues
         regions = {m["id"]: m["region"] for m in ms}
         self.assertEqual(regions[1], "Europe")
-        self.assertEqual(regions[2], "MENA")
-        self.assertEqual(regions[3], "Europe")
+        self.assertEqual(regions[2], "Europe")
+        self.assertEqual(regions[3], "International")
 
-    def test_collect_day_excludes_israel(self):
-        payload = {"leagues": [
-            {"primaryId": 420, "ccode": "ISR", "name": "Israeli Ligat ha'Al",
-             "matches": [
-                 {"id": 91, "home": {"name": "Maccabi Haifa", "score": 2},
-                  "away": {"name": "Hapoel Tel Aviv", "score": 1},
-                  "status": {"utcTime": "2026-09-20T14:30:00.000Z",
-                             "finished": True, "started": True,
-                             "reason": {"shortKey": "finished"}}}]},
-            {"primaryId": 47, "ccode": "ENG", "name": "Premier League",
-             "matches": [
-                 {"id": 92, "home": {"name": "Arsenal", "score": 1},
-                  "away": {"name": "Chelsea", "score": 1},
-                  "status": {"utcTime": "2026-09-20T14:30:00.000Z",
-                             "finished": True, "started": True,
-                             "reason": {"shortKey": "finished"}}}]},
-        ]}
-        opener = FakeOpener(payload={"matches?date=": payload})
-        c = fotmob.Client(sleep=lambda _s: None, opener=opener, pause=0)
-        ms = fotmob.collect_day(c, "20260920")
-        ids = {m["id"] for m in ms}
-        self.assertNotIn(91, ids, "Israeli league must be excluded")
-        self.assertIn(92, ids)
-        self.assertTrue(all(m.get("country") != "Israel" for m in ms))
+    def test_missing_key_raises_clear_error(self):
+        c = fotmob.Client(api_key="", sleep=lambda _s: None, pause=0)
+        with self.assertRaises(fotmob.MissingApiKey):
+            fotmob.collect_day(c, "20260920")
 
     def test_normalise_status_and_region(self):
         c, _ = make_client()
@@ -215,15 +162,15 @@ class TestFetching(unittest.TestCase):
         self.assertEqual(ms[1]["region"], "Europe")
         self.assertEqual(ms[1]["country"], "England")
         self.assertEqual(ms[2]["status"], "SCHEDULED")
-        self.assertEqual(ms[2]["region"], "MENA")
-        self.assertEqual(ms[2]["country"], "Saudi Arabia")
+        self.assertEqual(ms[2]["region"], "Europe")
+        self.assertEqual(ms[2]["country"], "Spain")
         self.assertIsNone(ms[2]["homeScore"])
-        self.assertEqual(ms[3]["country"], "France")
+        self.assertEqual(ms[3]["country"], "Europe")
 
     def test_scorers_sorted_and_cleaned(self):
         goals = fotmob.extract_scorers(DETAILS_FIXTURE)
         minutes = [g["minute"] for g in goals]
-        self.assertEqual(minutes, [9, 12, "45 + 4"])
+        self.assertEqual(minutes, [9, 12, 49])
         self.assertEqual(goals[0]["player"], "Early Girl")
         self.assertEqual(goals[2]["player"], "Late Boy")
         self.assertEqual(goals[2]["assist"], "Helper")
@@ -231,8 +178,7 @@ class TestFetching(unittest.TestCase):
 
     def test_cards_and_subs_are_not_scorers(self):
         goals = fotmob.extract_scorers(DETAILS_FIXTURE)
-        names = [g["player"] for g in goals]
-        self.assertNotIn("Cardy", names)
+        self.assertEqual(len(goals), 3)
 
     def test_minute_helpers(self):
         self.assertEqual(fotmob.minute_sort_key("45 + 4"), (45, 4))
@@ -243,13 +189,12 @@ class TestFetching(unittest.TestCase):
                         fotmob.minute_sort_key("46"))
 
     def test_stats_extracted(self):
-        stats = fotmob.extract_stats(DETAILS_FIXTURE)
-        self.assertIn(("Total shots", 20, 15), stats)
-        self.assertIn(("Ball possession", 64, 36), stats)
+        # Free tier has no team stats; must degrade to empty, not crash.
+        self.assertEqual(fotmob.extract_stats(DETAILS_FIXTURE), [])
 
     def test_standings_rows(self):
         c, _ = make_client()
-        rows = fotmob.standings_rows(c.league(47), "all", limit=10)
+        rows = fotmob.standings_rows(c.league("PL"), "all", limit=10)
         self.assertEqual(len(rows), 3)
         self.assertEqual(rows[0]["team"], "Arsenal")
         self.assertEqual(rows[0]["pts"], 13)
@@ -258,12 +203,12 @@ class TestFetching(unittest.TestCase):
     def test_retry_then_succeed(self):
         c, opener = make_client(fail_times=2)
         d = c.day("20260920")
-        self.assertIn("leagues", d)
+        self.assertIn("matches", d)
         self.assertEqual(c.calls, 1)
 
     def test_retry_exhausted_raises_fetcherror(self):
         opener = FakeOpener(fail_times=99)
-        c = fotmob.Client(sleep=lambda _s: None, opener=opener, retries=2)
+        c = fotmob.Client(api_key="test", sleep=lambda _s: None, opener=opener, retries=2)
         with self.assertRaises(fotmob.FetchError):
             c.day("20260920")
 
@@ -275,26 +220,18 @@ class TestFetching(unittest.TestCase):
         self.assertEqual(len(opener.urls), n)
 
     def test_penalty_shootout_is_not_plain_ft(self):
-        # FotMob sends shortKey "penalties_short" (not "afterpenalties"), so
-        # the old key list never matched and a shootout rendered as a 1-1 draw.
         m = _shootout_match()
         self.assertEqual(m["status"], "PEN")
         self.assertEqual(m["homeScore"], 1)
         self.assertEqual(m["awayScore"], 1)
 
-    def test_extra_time_and_shootout_keys_both_map(self):
-        def status_for(short_key, long_key=None):
-            ev = {"home": {"name": "A", "score": 0},
-                  "away": {"name": "B", "score": 0},
-                  "status": {"finished": True, "started": True,
-                             "reason": {"shortKey": short_key,
-                                        "longKey": long_key or short_key}}}
-            return fotmob._status(ev)
-        self.assertEqual(status_for("penalties_short"), "PEN")
-        self.assertEqual(status_for("afterpenalties"), "PEN")
-        self.assertEqual(status_for("aet"), "AET")
-        self.assertEqual(status_for("fulltime_short"), "FT")
-
+    def test_duration_maps_to_aet_and_pen(self):
+        def status_for(duration):
+            return fotmob._status({"status": "FINISHED",
+                                   "score": {"duration": duration}})
+        self.assertEqual(status_for("PENALTY_SHOOTOUT"), "PEN")
+        self.assertEqual(status_for("EXTRA_TIME"), "AET")
+        self.assertEqual(status_for("REGULAR"), "FT")
 
 # --------------------------------------------------------------------------
 # Tests: rendering
@@ -310,14 +247,14 @@ class TestRendering(unittest.TestCase):
                 m["goals"] = fotmob.extract_scorers(det)
                 m["stats"] = fotmob.extract_stats(det)
         self.standings = [({"name": "Premier League", "region": "Europe"},
-                            fotmob.standings_rows(self.c.league(47)))]
+                            fotmob.standings_rows(self.c.league("PL")))]
 
     def render(self):
         now = dt.datetime(2026, 9, 21, 7, 0, tzinfo=dt.timezone.utc)
         return report.render_html(
             self.matches, self.standings, now, dt.timezone.utc,
             {"results": ["20260920"], "fixtures": ["20260921"]},
-            ["FotMob test fixture"])
+            ["football-data.org test fixture"])
 
     def test_page_is_valid_html_skeleton(self):
         h = self.render()
@@ -336,27 +273,26 @@ class TestRendering(unittest.TestCase):
         self.assertIn("Arsenal", h)
         self.assertIn("3 &ndash; 1", h)
         self.assertIn("Late Boy", h)
-        self.assertIn("45+4", h)
-        self.assertIn("45+4&#x27;", h)
-        self.assertIn("Total shots", h)
+        self.assertIn("49", h)
+        self.assertIn("Late Boy", h)
 
     def test_cards_show_country(self):
         h = self.render()
         self.assertIn("England", h)
-        self.assertIn("Saudi Arabia", h)
-        self.assertIn("France", h)
+        self.assertIn("Spain", h)
+        self.assertIn("Europe", h)
 
     def test_country_filter_bar_present(self):
         h = self.render()
         self.assertIn('<select id="country-filter">', h)
         self.assertIn('<option value="all">All countries</option>', h)
         self.assertIn('<option value="England">England</option>', h)
-        self.assertIn('<option value="France">France</option>', h)
+        self.assertIn('<option value="Europe">Europe</option>', h)
         # Scheduled (upcoming) matches are not in the results filter: the
-        # Saudi match is only in the fixtures table, not the filter options.
-        self.assertNotIn('<option value="Saudi Arabia">', h)
+        # LaLiga match is only in the fixtures table, not the filter options.
+        self.assertNotIn('<option value="Spain">', h)
         self.assertIn('data-country="England"', h)
-        self.assertIn('data-country="France"', h)
+        self.assertIn('data-country="Europe"', h)
         self.assertIn("filter.addEventListener('change', apply)", h)
 
     def test_scorer_summary_folds_repeated_scorers(self):
@@ -439,11 +375,11 @@ class TestRendering(unittest.TestCase):
     def test_upcoming_fixture_rendered_without_score(self):
         # Fixtures live in their own table, so no scoreline should be printed.
         h = self.render()
-        self.assertIn("Al Hilal", h)
-        self.assertIn("Al Nassr", h)
+        self.assertIn("Real Madrid", h)
+        self.assertIn("Barcelona", h)
         fx_section = h.split("Upcoming Fixtures")[1].split("League Standings")[0]
         self.assertNotIn("score", fx_section)
-        self.assertIn("Al Hilal <span class=\"muted\">vs</span> Al Nassr", fx_section)
+        self.assertIn("Real Madrid <span class=\"muted\">vs</span> Barcelona", fx_section)
 
     def test_standings_values_rendered(self):
         h = self.render()
@@ -545,6 +481,8 @@ class TestPipeline(unittest.TestCase):
         def patched(*a, **kw):
             kw["opener"] = opener
             kw["sleep"] = lambda _s: None
+            kw.setdefault("api_key", "test")
+            kw.setdefault("pause", 0)
             return orig(*a, **kw)
 
         fotmob.Client = patched
@@ -563,7 +501,7 @@ class TestPipeline(unittest.TestCase):
                 self.assertIn("Arsenal", html)
                 # The fake opener only serves 20260920/21, so a run anchored
                 # on 2026-09-27 must not invent fixtures for the next 24h.
-                self.assertNotIn("Al Hilal", html)
+                self.assertNotIn("Real Madrid", html)  # historical: no today fixtures
                 self.assertEqual(len(opener.urls) > 0, True)
         finally:
             fotmob.Client = orig

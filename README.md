@@ -1,29 +1,33 @@
 # Football Daily Summary
 
 Generates a responsive HTML digest of football results, insights, upcoming
-fixtures and league standings for **Europe** and the **MENA** region, and can
-run itself **every day at 07:00 local time**.
+fixtures and league standings, published daily by GitHub Actions.
 
-Data comes from the public [FotMob](https://www.fotmob.com) JSON API — no API
-key, no account, no HTML scraping.
+Data: [football-data.org](https://www.football-data.org) API v4 **free tier**
+(12 competitions: Premier League, Championship, LaLiga, Serie A, Bundesliga,
+Ligue 1, Eredivisie, Primeira Liga, Brazil Série A, Champions League,
+European Championship, World Cup; 10 calls/minute; scores delayed).
+FotMob was dropped Jan 2027 — its unofficial endpoints return HTTP 403.
+Trade-off: no MENA/wide coverage, no team stats/highlights on free tier.
 
-See [`football/README.md`](football/README.md) for the full run book.
+## Setup (owner, one time)
 
-## Quick start
+1. Register a free key at https://www.football-data.org/client/register
+2. Repo → Settings → Secrets and variables → Actions → New repository secret
+   - Name: `FOOTBALL_DATA_API_KEY`
+   - Value: your key (never commit it, never paste it in chat/issues)
+3. Merge the PR, then Actions → Daily Football Summary → Run workflow.
+
+Without the secret the generator logs a clear warning and exits 0 —
+no failure-email spam, but also no new summary.
+
+## Quick start (local)
 
 ```bash
-pip install -r requirements.txt      # stdlib only, nothing to install
+export FOOTBALL_DATA_API_KEY=your-key
 python3 football/generate_summary.py --out summaries
-python3 football/run_daily.py --hour 7 --minute 0
+python3 -m unittest football.tests
 ```
 
-## Output
-
-`summaries/football_summary_<YYYYMMDD>.html` — a single self-contained file:
-
-1. **Results** — completed matches with final scores, goal scorers (minutes +
-   assists), venue/attendance and key stats (possession, shots, shots on
-   target, corners, xG), split into Europe and MENA.
-2. **Match reports & insights** — auto-generated notes for notable games.
-3. **Upcoming fixtures** — next 24 hours.
-4. **League standings** — snapshots for tracked competitions.
+Output: `summaries/football_summary_<YYYYMMDD>.html` — results, insights,
+next-24h fixtures, standings. See `football/README.md` for the run book.
